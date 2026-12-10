@@ -4,39 +4,26 @@ import log.ILogFormatter;
 import log.ILogger;
 import log.LogEvent;
 
+import java.util.Objects;
+
 public class LoggingProxy implements ILogger {
-    private ILogger currentLogger;
-    private ILogFormatter formatter;
 
-    public LoggingProxy(ILogger currentLogger, ILogFormatter formatter) {
-        if (currentLogger == null)
-            throw new IllegalArgumentException("currentLogger cannot be null");
-        if (formatter == null)
-            throw new IllegalArgumentException("formatter cannot be null");
+    private final ILogger target;
 
-        this.currentLogger = currentLogger;
-        this.formatter = formatter;
+    public LoggingProxy(ILogger target) {
+        this.target = Objects.requireNonNull(
+                target,
+                "Target logger cannot be null"
+        );
     }
-
-    public void setLogger(ILogger logger) {
-        if (logger == null)
-            throw new IllegalArgumentException("currentLogger cannot be null");
-
-        this.currentLogger = logger;
-    }
-
 
     @Override
     public void log(LogEvent event) {
-        //Todo
-        System.out.println();
+        target.log(event);
     }
 
     @Override
-    public void setFormatter(ILogFormatter logFormatter) {
-        if (logFormatter == null)
-            throw new IllegalArgumentException("logFormatter cannot be null");
-
-        this.formatter = logFormatter;
+    public void setFormatter(ILogFormatter formatter) {
+        target.setFormatter(formatter);
     }
 }

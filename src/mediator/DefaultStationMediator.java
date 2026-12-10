@@ -2,6 +2,9 @@
 package mediator;
 
 import command.CommandCenter;
+import log.ILogger;
+import log.LogEvent;
+import log.impl.logger.NullLogger;
 import module.Module;
 import module.events.ModuleEvent;
 import module.fabric.ModuleFactory;
@@ -14,27 +17,43 @@ import java.util.Locale;
 
 public class DefaultStationMediator implements StationMediator {
     private final Station station;
+    private final ILogger logger;
     private final CommandCenter commandCenter;
     private final ModuleFactory moduleFactory;
     private int damageNotifications = 0;
 
     public DefaultStationMediator(Station station, CommandCenter commandCenter, ModuleFactory moduleFactory) {
+        this(station, commandCenter, moduleFactory, new NullLogger());
+    }
+
+    public DefaultStationMediator(
+            Station station,
+            CommandCenter commandCenter,
+            ModuleFactory moduleFactory,
+            ILogger logger) {
         if (station == null)
             throw new IllegalArgumentException("Station cannot be null");
         if (commandCenter == null)
             throw new IllegalArgumentException("CommandCenter cannot be null");
         if (moduleFactory == null)
             throw new IllegalArgumentException("ModuleFactory cannot be null");
+        if (logger == null)
+            throw new IllegalArgumentException("Logger cannot be null");
         if (commandCenter.getStation() != station)
             throw new IllegalArgumentException("CommandCenter must use the same Station");
 
         this.station = station;
         this.commandCenter = commandCenter;
         this.moduleFactory = moduleFactory;
+        this.logger = logger;
 
         for (Module module : station) {
             module.subscribe(this);
         }
+    }
+
+    private void log(String level, String message) {
+        logger.log(new LogEvent(level, "DefaultStationMediator", message));
     }
 
     private String printModuleStat(Module module, int index) {
@@ -57,9 +76,10 @@ public class DefaultStationMediator implements StationMediator {
 
         damageNotifications++;
 
-        System.out.println("Повреждение модуля #" + module.getId()
-                + ": -" + event.getAmount()
-                + ", прочность " + module.getDurability().getValue()
+        log("WARNING", "Module damaged: " + module.getName()
+                + " (ID: " + module.getId()
+                + "), damage: " + event.getAmount()
+                + ", durability: " + module.getDurability().getValue()
                 + "/" + module.getDurability().getMaxDurability());
 
         if (module instanceof EnergyModule || module.getDurability().getValue() == 0) return;
@@ -78,9 +98,11 @@ public class DefaultStationMediator implements StationMediator {
 
         Module module = station.findById(event.getModuleId());
 
-        System.out.println("Модуль #" + event.getModuleId() + " уничтожен");
+        log("ERROR", "Module destroyed: ID " + event.getModuleId()
+                + (module != null ? ", name: " + module.getName() : ""));
 
-        if (module != null) module.unsubscribe(this);
+        if (module != null)
+            module.unsubscribe(this);
     }
 
     private boolean supplyEnergy(Module target, int amount) {
@@ -92,8 +114,9 @@ public class DefaultStationMediator implements StationMediator {
         int free = target.getCapacity().getValue() - target.getEnergyReserve();
 
         if (amount > free) {
-            System.out.println("Модуль #" + target.getId()
-                    + " не может принять " + amount + " энергии (свободно " + free + ")");
+            log("WARNING", "Module #" + target.getId()
+                    + " cannot accept " + amount
+                    + " energy (free capacity: " + free + ")");
             return false;
         }
 
@@ -103,8 +126,9 @@ public class DefaultStationMediator implements StationMediator {
 
             commandCenter.transferEnergy(source, target, amount);
 
-            System.out.println("Модуль #" + target.getId()
-                    + " получил " + amount + " энергии от модуля #" + source.getId());
+            log("INFO", "Module #" + target.getId()
+                    + " received " + amount
+                    + " energy from module #" + source.getId());
             return true;
         }
 
@@ -112,12 +136,12 @@ public class DefaultStationMediator implements StationMediator {
             station.consumeEnergy(amount);
             target.addEnergy(amount);
 
-            System.out.println("Модуль #" + target.getId()
-                    + " получил " + amount + " энергии из резерва станции");
+            log("INFO", "Module #" + target.getId()
+                    + " received " + amount + " energy from station reserve");
             return true;
         }
 
-        System.out.println("Нет доступной энергии для модуля #" + target.getId());
+        log("WARNING", "No available energy for module #" + target.getId());
         return false;
     }
 
@@ -133,17 +157,28 @@ public class DefaultStationMediator implements StationMediator {
 
     @Override
     public void activateModule(int moduleIndex) {
-        findModule(moduleIndex).activate();
+        Module module = findModule(moduleIndex);
+        module.activate();
+
+        log("INFO", "Module activated: " + module.getName()
+                + " (ID: " + module.getId() + ")");
     }
 
     @Override
     public void deactivateModule(int moduleIndex) {
-        findModule(moduleIndex).deactivate();
+        Module module = findModule(moduleIndex);
+        module.deactivate();
+
+        log("INFO", "Module deactivated: " + module.getName()
+                + " (ID: " + module.getId() + ")");
     }
 
     @Override
     public void moveModule(int fromIndex, int toIndex) {
         station.moveModule(fromIndex, toIndex);
+
+        log("INFO", "Module moved from position "
+                + fromIndex + " to position " + toIndex);
     }
 
     @Override
@@ -151,7 +186,21 @@ public class DefaultStationMediator implements StationMediator {
         if (amount <= 0)
             throw new IllegalArgumentException("Repair amount must be positive");
 
-        return commandCenter.repairModule(findModule(moduleIndex), amount);
+        Module module = findModule(moduleIndex);
+
+        boolean repaired = commandCenter.repairModule(module, amount);
+
+        if (repaired) {
+            log("INFO", "Module repaired: " + module.getName()
+                    + " (ID: " + module.getId()
+                    + "), amount: " + amount);
+        }
+        else {
+            log("WARNING", "Module repair failed: " + module.getName()
+                    + " (ID: " + module.getId() + ")");
+        }
+
+        return repaired;
     }
 
     @Override
@@ -162,31 +211,45 @@ public class DefaultStationMediator implements StationMediator {
         Module target = findModule(moduleIndex);
 
         int capacity = target.getCapacity().getValue();
-
         int amount = (int) ((long) capacity * percent / 100);
 
-        if (amount <= 0) return false;
+        if (amount <= 0) {
+            log("WARNING", "Energy distribution failed: calculated amount is zero");
+            return false;
+        }
 
-        if (station.getEnergyReserve() < amount) return false;
+        if (station.getEnergyReserve() < amount) {
+            log("WARNING", "Energy distribution failed: insufficient station reserve");
+            return false;
+        }
 
         int freeCapacity = capacity - target.getEnergyReserve();
 
-        if (amount > freeCapacity) return false;
+        if (amount > freeCapacity) {
+            log("WARNING", "Energy distribution failed: insufficient module capacity");
+            return false;
+        }
 
         station.consumeEnergy(amount);
         target.addEnergy(amount);
+
+        log("INFO", "Energy distributed to module: " + target.getName()
+                + " (ID: " + target.getId()
+                + "), amount: " + amount);
+
         return true;
     }
 
     @Override
     public void transferEnergy(int fromModuleIndex, int toModuleIndex, int amount) {
-        if (amount <= 0)
-            throw new IllegalArgumentException("Energy amount must be positive");
-
         Module source = findModule(fromModuleIndex);
         Module target = findModule(toModuleIndex);
 
         commandCenter.transferEnergy(source, target, amount);
+
+        log("INFO", "Energy transferred from "
+                + source.getName() + " to " + target.getName()
+                + ", amount: " + amount);
     }
 
     @Override
@@ -194,15 +257,41 @@ public class DefaultStationMediator implements StationMediator {
         if (amount <= 0)
             throw new IllegalArgumentException("Energy amount must be positive");
 
-        return supplyEnergy(findModule(moduleIndex), amount);
+        Module module = findModule(moduleIndex);
+
+        boolean success = supplyEnergy(module, amount);
+
+        if (success) {
+            log("INFO", "Energy supplied to module: "
+                    + module.getName() + " (ID: " + module.getId()
+                    + "), amount: " + amount);
+        }
+        else {
+            log("WARNING", "Energy request failed for module: "
+                    + module.getName() + " (ID: " + module.getId()
+                    + "), amount: " + amount);
+        }
+
+        return success;
     }
 
     @Override
     public boolean conductResearch(int moduleIndex, int efficiencyBonus) {
-        if (efficiencyBonus <= 0)
-            throw new IllegalArgumentException("Efficiency bonus must be positive");
+        Module module = findModule(moduleIndex);
 
-        return commandCenter.conductResearch(findModule(moduleIndex), efficiencyBonus);
+        boolean success = commandCenter.conductResearch(module, efficiencyBonus);
+
+        if (success) {
+            log("INFO", "Research completed in module: "
+                    + module.getName() + " (ID: " + module.getId()
+                    + "), efficiency bonus: " + efficiencyBonus);
+        }
+        else {
+            log("WARNING", "Research failed in module: "
+                    + module.getName() + " (ID: " + module.getId() + ")");
+        }
+
+        return success;
     }
 
     @Override
@@ -239,6 +328,11 @@ public class DefaultStationMediator implements StationMediator {
         module.setName(name);
         commandCenter.add(module);
         module.subscribe(this);
+
+        log("INFO", "Module built: " + module.getName()
+                + " (ID: " + module.getId()
+                + "), type: " + module.getType());
+
         return module;
     }
 

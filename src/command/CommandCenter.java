@@ -322,4 +322,22 @@ public class CommandCenter implements IObserver {
             case ENERGY_RECEIVED -> {}
         }
     }
+
+    @Override
+    public String toString() {
+        return "CommandCenter{"
+                + "stationModules=" + station.getStationSize()
+                + ", stationEnergy=" + station.getEnergyReserve()
+                + ", environment='" + (proxy == null ? "не задано" : proxy.getName()) + '\''
+                + ", safetyLevel=" + getSafetyLevel()
+                + ", safetyStatus='" + getSafetyStatus() + '\''
+                + ", oxygenLevel=" + getOxygenLevel()
+                + ", totalDamage=" + totalDamage
+                + ", damageEvents=" + damageEvents
+                + ", activations=" + activations
+                + ", moduleEnergyConsumed=" + moduleEnergyConsumed
+                + ", stationEnergyConsumed=" + stationEnergyConsumed
+                + ", destroyedModuleIds=" + destroyedModuleIds
+                + '}';
+    }
 }

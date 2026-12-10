@@ -4,12 +4,14 @@ import environment.Environment;
 import environment.EnvironmentAction;
 import facade.StationFacade;
 import handler.*;
+import log.impl.logger.ConsoleLogger;
 import mediator.DefaultStationMediator;
 import mediator.StationMediator;
 import module.Module;
 import module.fabric.AdvancedModuleFactory;
 import module.fabric.ModuleFactory;
 import module.fabric.StandardModuleFactory;
+import proxy.LoggingProxy;
 import station.Station;
 
 public class Test {
@@ -49,9 +51,11 @@ public class Test {
 
         commandCenter.setEnvironment(createTestEnvironment());
 
-        StationMediator mediator = new DefaultStationMediator(station, commandCenter, factory);
+        LoggingProxy loggingProxy = new LoggingProxy(new ConsoleLogger());
 
-        return new StationFacade(mediator);
+        StationMediator mediator = new DefaultStationMediator(station, commandCenter, factory, loggingProxy);
+
+        return new StationFacade(mediator, loggingProxy);
     }
 
     private Handler createHandlerChain(StationFacade facade) {

@@ -145,4 +145,14 @@ public class Station implements Iterable<Module> {
         modules.sort(Comparator.comparingInt(Module::getEfficiency));
     }
 
+    @Override
+    public String toString() {
+        return "Station{"
+                + "modules=" + modules
+                + ", moduleCount=" + modules.size()
+                + ", maxModules=" + maxModules
+                + ", energyReserve=" + energyReserve
+                + '}';
+    }
+
 }

@@ -3,17 +3,23 @@ package facade;
 import command.Command;
 import command.CommandReceiver;
 import handler.*;
+import log.LogEvent;
 import mediator.StationMediator;
 import module.Module;
+import proxy.LoggingProxy;
 
 public class StationFacade implements CommandReceiver {
     private final StationMediator mediator;
     private final Handler chain;
+    private final LoggingProxy proxy;
 
-    public StationFacade(StationMediator mediator) {
+    public StationFacade(StationMediator mediator, LoggingProxy proxy) {
         if (mediator == null)
             throw new IllegalArgumentException("Mediator cannot be null");
+        if (proxy == null)
+            throw new IllegalArgumentException("Proxy cannot be null");
 
+        this.proxy = proxy;
         this.mediator = mediator;
         this.chain = buildChain();
     }
@@ -36,6 +42,8 @@ public class StationFacade implements CommandReceiver {
     public void processInput(String input) {
         if (input == null || input.isBlank())
             throw new IllegalArgumentException("Empty command. Type 'help' for the list of commands");
+
+        proxy.log(new LogEvent("INFO", "StationFacade", "Received command: " + input));
 
         Command command = chain.handle(input);
         command.execute();

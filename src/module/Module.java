@@ -203,4 +203,19 @@ public abstract class Module implements IObservable {
             IObserver.onModuleEvent(event);
         }
     }
+
+    @Override
+    public String toString() {
+        return "Module{"
+                + "id=" + id
+                + ", type='" + getType() + '\''
+                + ", name='" + name + '\''
+                + ", state=" + state
+                + ", efficiency=" + efficiency
+                + ", durability=" + durability.getValue()
+                + "/" + durability.getMaxDurability()
+                + ", energy=" + energyReserve
+                + "/" + capacity.getValue()
+                + '}';
+    }
 }

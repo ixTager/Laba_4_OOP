@@ -5,7 +5,13 @@ import log.LogEvent;
 
 public class TextFormatter implements ILogFormatter {
     @Override
-    public void format(LogEvent event) {
+    public String format(LogEvent event) {
+        if (event == null)
+            throw new IllegalArgumentException("Event cannot be null");
 
+        return event.getTimestamp()
+                + " | " + event.getLevel()
+                + " | " + event.getSource()
+                + " | " + event.getMessage();
     }
 }
