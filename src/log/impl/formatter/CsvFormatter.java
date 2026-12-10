@@ -6,7 +6,7 @@ import log.LogEvent;
 public class CsvFormatter implements ILogFormatter {
     private String escape(String value) {
         if (value == null)
-            throw new IllegalArgumentException("Value cannot be null");
+            return "";
 
         boolean needsQuotes = value.contains(",")
                 || value.contains("\"")

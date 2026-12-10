@@ -1,11 +1,14 @@
 package log.impl.logger;
 
-import log.Logger;
+import log.ILogger;
+import log.ILogFormatter;
+import log.LogEvent;
 
-public class NullLogger extends Logger {
+public class NullLogger implements ILogger {
 
     @Override
-    protected void write(String message) {
-        //Todo
-    }
+    public void log(LogEvent event) {}
+
+    @Override
+    public void setFormatter(ILogFormatter logFormatter) {}
 }

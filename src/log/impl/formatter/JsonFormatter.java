@@ -10,8 +10,9 @@ public class JsonFormatter implements ILogFormatter {
             throw new IllegalArgumentException("Event cannot be null");
 
         return "{"
-                + "\"timestamp\":" + toJson(event.getTimestamp() == null
-                ? null : event.getTimestamp().toString()) + ","
+                + "\"timestamp\":" + toJson(
+                event.getTimestamp() == null
+                        ? null : event.getTimestamp().toString()) + ","
                 + "\"level\":" + toJson(event.getLevel()) + ","
                 + "\"source\":" + toJson(event.getSource()) + ","
                 + "\"message\":" + toJson(event.getMessage())
@@ -20,7 +21,7 @@ public class JsonFormatter implements ILogFormatter {
 
     private String toJson(String value) {
         if (value == null)
-            throw new IllegalArgumentException("Value cannot be null");
+            return "null";
 
         StringBuilder result = new StringBuilder("\"");
 
