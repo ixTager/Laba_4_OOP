@@ -4,18 +4,14 @@ import log.ILogFormatter;
 import log.LogEvent;
 
 public class CsvFormatter implements ILogFormatter {
-    private String escape(String value) {
+    private String sanitize(String value) {
         if (value == null)
             return "";
 
-        boolean needsQuotes = value.contains(",")
-                || value.contains("\"")
-                || value.contains("\n")
-                || value.contains("\r");
-
-        String escaped = value.replace("\"", "\"\"");
-
-        return needsQuotes ? "\"" + escaped + "\"" : escaped;
+        return value
+                .replace(';', ' ')
+                .replace('\n', ' ')
+                .replace('\r', ' ');
     }
 
     @Override
@@ -23,10 +19,11 @@ public class CsvFormatter implements ILogFormatter {
         if (event == null)
             throw new IllegalArgumentException("Event cannot be null");
 
-        return escape(event.getTimestamp() == null
-                ? null : event.getTimestamp().toString()) + ","
-                + escape(event.getLevel()) + ","
-                + escape(event.getSource()) + ","
-                + escape(event.getMessage());
+        return String.format("%s;%s;%s;%s",
+                sanitize(event.getTimestamp() == null
+                        ? null : event.getTimestamp().toString()),
+                sanitize(event.getLevel()),
+                sanitize(event.getSource()),
+                sanitize(event.getMessage()));
     }
 }

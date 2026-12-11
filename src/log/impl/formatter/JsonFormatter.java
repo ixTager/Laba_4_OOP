@@ -9,14 +9,14 @@ public class JsonFormatter implements ILogFormatter {
         if (event == null)
             throw new IllegalArgumentException("Event cannot be null");
 
-        return "{"
-                + "\"timestamp\":" + toJson(
-                event.getTimestamp() == null
-                        ? null : event.getTimestamp().toString()) + ","
-                + "\"level\":" + toJson(event.getLevel()) + ","
-                + "\"source\":" + toJson(event.getSource()) + ","
-                + "\"message\":" + toJson(event.getMessage())
-                + "}";
+        return String.format(
+                "{\"timestamp\":%s,\"level\":%s,\"source\":%s,\"message\":%s}",
+                toJson(event.getTimestamp() == null
+                        ? null : event.getTimestamp().toString()),
+                toJson(event.getLevel()),
+                toJson(event.getSource()),
+                toJson(event.getMessage())
+        );
     }
 
     private String toJson(String value) {
