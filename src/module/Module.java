@@ -65,6 +65,18 @@ public abstract class Module implements IObservable {
         this.capacity = new Capacity(module.capacity.getValue());
     }
 
+    void restoreId(int id) {
+        if (id <= 0)
+            throw new IllegalArgumentException("Module ID must be positive");
+
+        this.id = id;
+        nextId = Math.max(nextId, id);
+    }
+
+    void restoreDurability(int value, int maxDurability) {
+        this.durability = new Durability(value, maxDurability);
+    }
+
     public boolean checkValidEfficiency(int efficiency) {
         return efficiency >= 0 && efficiency <= MAX_EFFICIENCY;
     }

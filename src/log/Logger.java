@@ -20,6 +20,14 @@ public class Logger implements ILogger {
     }
 
     @Override
+    public void logFormatted(String message) {
+        if (message == null)
+            throw new IllegalArgumentException("Message cannot be null");
+
+        write(message);
+    }
+
+    @Override
     public void setFormatter(ILogFormatter logFormatter) {
         if (logFormatter == null)
             throw new IllegalArgumentException("LogFormatter cannot be null");

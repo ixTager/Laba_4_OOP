@@ -17,6 +17,14 @@ public class Durability {
         this.maxDurability = durability;
     }
 
+    public Durability(int value, int maxDurability) {
+        if (maxDurability <= 0 || value < 0 || value > maxDurability)
+            throw new IllegalArgumentException("Invalid durability values");
+
+        this.value = value;
+        this.maxDurability = maxDurability;
+    }
+
     public int getValue() {
         return value;
     }

@@ -49,6 +49,13 @@ public class Station implements Iterable<Module> {
         return energyReserve;
     }
 
+    void restoreEnergyReserve(int energy) {
+        if (energy < 0)
+            throw new IllegalArgumentException("Energy cannot be negative");
+
+        this.energyReserve = energy;
+    }
+
     public Module findById(int id) {
         for (Module module : modules) {
             if (module.getId() == id) return module;

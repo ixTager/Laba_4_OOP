@@ -105,6 +105,18 @@ public class CommandCenter implements IObserver {
         return destroyedModuleIds;
     }
 
+    void restoreStatistics(int totalDamage, int damageEvents, int activations, int moduleEnergyConsumed,
+            int stationEnergyConsumed, Set<Integer> destroyedIds) {
+        this.totalDamage = totalDamage;
+        this.damageEvents = damageEvents;
+        this.activations = activations;
+        this.moduleEnergyConsumed = moduleEnergyConsumed;
+        this.stationEnergyConsumed = stationEnergyConsumed;
+
+        this.destroyedModuleIds.clear();
+        this.destroyedModuleIds.addAll(destroyedIds);
+    }
+
     public Station getStation() {
         return station;
     }

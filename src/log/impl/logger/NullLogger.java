@@ -10,5 +10,8 @@ public class NullLogger implements ILogger {
     public void log(LogEvent event) {}
 
     @Override
+    public void logFormatted(String message) {}
+
+    @Override
     public void setFormatter(ILogFormatter logFormatter) {}
 }
