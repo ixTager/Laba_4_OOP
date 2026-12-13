@@ -13,6 +13,8 @@ abstract class Module {
   - energyConsumption: EnergyConsumption
   - capacity: Capacity
   - energyReserve: int
+  - logger: ILogger
+  + setLogger(logger): void
   + clone(): Module
   + getType(): String
   + activate(): void
@@ -62,6 +64,8 @@ class Station {
   - maxModules: int
   - modules: List<Module>
   - energyReserve: int
+  - logger: ILogger
+  + setLogger(logger): void
   + addModule(module): void
   + removeById(id): void
   + removeByIndex(index): void
@@ -147,6 +151,9 @@ class CommandCenter {
   - totalDamage: int
   - destroyedModuleIds: Set<Integer>
   - pendingRemoval: List<Module>
+  - logger: ILogger
+  + setLogger(logger): void
+  + reportAlert(message): void
   + add(module): void
   + remove(module): void
   + setEnvironment(environment): void
@@ -269,6 +276,7 @@ class DefaultStationMediator {
     - station: Station
     - commandCenter: CommandCenter
     - moduleFactory: ModuleFactory
+    - logger: ILogger
     - damageNotifications: int
     + onModuleEvent(event): void
     - supplyEnergy(target, amount): boolean
@@ -290,17 +298,24 @@ interface CommandReceiver {
     + deactivateModule(index): void
     + moveModule(from, to): void
     + repairModule(index, amount): boolean
+    + damageModule(index, amount): void
     + distributeEnergy(index, percent): boolean
     + startResearch(index, bonus): boolean
     + buildModule(type, name): Module
     + getStatus(index): String
+    + setLogger(type, filePath): void
+    + setFormat(format): void
 }
 
 class StationFacade {
     - mediator: StationMediator
     - chain: Handler
+    - logger_: ILogger
+    - loggingProxy: LoggingProxy
     + processInput(input): void
     + requestEnergy(index, amount): boolean
+    + setLogger(type, filePath): void
+    + setFormat(format): void
 }
 
 StationFacade ..|> CommandReceiver
@@ -317,6 +332,9 @@ class DistributeEnergyCommand
 class StartResearchCommand
 class BuildModuleCommand
 class StatusCommand
+class DamageCommand
+class SetLoggerCommand
+class SetFormatCommand
 
 Command <|.. ActivateModuleCommand
 Command <|.. DeactivateModuleCommand
@@ -326,6 +344,9 @@ Command <|.. DistributeEnergyCommand
 Command <|.. StartResearchCommand
 Command <|.. BuildModuleCommand
 Command <|.. StatusCommand
+Command <|.. DamageCommand
+Command <|.. SetLoggerCommand
+Command <|.. SetFormatCommand
 
 CommandReceiver <.. ActivateModuleCommand
 CommandReceiver <.. DeactivateModuleCommand
@@ -335,6 +356,9 @@ CommandReceiver <.. DistributeEnergyCommand
 CommandReceiver <.. StartResearchCommand
 CommandReceiver <.. BuildModuleCommand
 CommandReceiver <.. StatusCommand
+CommandReceiver <.. DamageCommand
+CommandReceiver <.. SetLoggerCommand
+CommandReceiver <.. SetFormatCommand
 
 abstract class Handler {
     # next: Handler
@@ -347,10 +371,14 @@ class ActivateHandler
 class DeactivateHandler
 class MoveHandler
 class RepairHandler
+class DamageHandler
 class EnergyHandler
 class ResearchHandler
 class BuildHandler
 class StatusHandler
+class ListModulesHandler
+class SetLoggerHandler
+class SetFormatHandler
 class HelpHandler
 
 Handler <|-- ActivateHandler
@@ -361,9 +389,83 @@ Handler <|-- EnergyHandler
 Handler <|-- ResearchHandler
 Handler <|-- BuildHandler
 Handler <|-- StatusHandler
+Handler <|-- ListModulesHandler
+Handler <|-- SetLoggerHandler
+Handler <|-- SetFormatHandler
+Handler <|-- DamageHandler
 Handler <|-- HelpHandler
 
 Handler --> Handler : next
+
+
+class LogEvent {
+  - timestamp: LocalDateTime
+  - level: String
+  - source: String
+  - message: String
+  + {static} getCurrentTimestamp(): String
+}
+
+interface ILogFormatter {
+  + format(event): String
+}
+
+interface ILogger {
+  + log(event): void
+  + logFormatted(message): void
+  + setFormatter(formatter): void
+}
+
+class Logger {
+  - formatter: ILogFormatter
+  # write(message): void
+}
+
+class ConsoleLogger
+class FileLogger {
+  - filePath: Path
+}
+class NullLogger
+
+class LoggingProxy {
+  - currentLogger_: ILogger
+  - formatter_: ILogFormatter
+  + setLogger(logger): void
+  + setLoggerFromString(type): void
+  + setFormatterFromString(type): void
+}
+
+class TextFormatter
+class JsonFormatter
+class CsvFormatter
+
+class FormatterFactory {
+  + {static} createFormatter(type): ILogFormatter
+}
+
+ILogger <|.. Logger
+ILogger <|.. NullLogger
+Logger <|-- ConsoleLogger
+Logger <|-- FileLogger
+Logger <|-- LoggingProxy
+
+ILogFormatter <|.. TextFormatter
+ILogFormatter <|.. JsonFormatter
+ILogFormatter <|.. CsvFormatter
+
+LoggingProxy o-- ILogger : currentLogger_
+LoggingProxy o-- ILogFormatter : formatter_
+LoggingProxy ..> FormatterFactory
+FormatterFactory ..> ILogFormatter
+ILogger ..> LogEvent
+ILogFormatter ..> LogEvent
+
+Module o-- ILogger
+Station o-- ILogger
+CommandCenter o-- ILogger
+DefaultStationMediator o-- ILogger
+StationFacade o-- ILogger
+StationFacade --> LoggingProxy : переключает логгер и формат
 
 @enduml
 ```

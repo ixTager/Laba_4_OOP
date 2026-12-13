@@ -11,4 +11,7 @@ public interface CommandReceiver {
     boolean startResearch(int moduleId, int efficiencyBonus);
     Module buildModule(String type, String name);
     String getStatus(Integer moduleId);
+    void setLogger(String type, String filePath);
+    void setFormat(String format);
+    void damageModule(int moduleIndex, int amount);
 }

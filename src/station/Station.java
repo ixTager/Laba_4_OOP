@@ -4,12 +4,17 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.Iterator;
 import java.util.List;
+
+import log.ILogger;
+import log.impl.logger.NullLogger;
 import module.Module;
 
 public class Station implements Iterable<Module> {
     private final int maxModules;
     private int energyReserve = 0;
     private List<Module> modules;
+
+    private ILogger logger = new NullLogger();
 
     public Station() {
         this.maxModules = 1;
@@ -47,6 +52,13 @@ public class Station implements Iterable<Module> {
 
     public int getEnergyReserve() {
         return energyReserve;
+    }
+
+    public void setLogger(ILogger logger) {
+        if (logger == null)
+            throw new IllegalArgumentException("Logger cannot be null");
+
+        this.logger = logger;
     }
 
     void restoreEnergyReserve(int energy) {

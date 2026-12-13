@@ -20,4 +20,5 @@ public interface StationMediator extends IObserver {
     void applyEnvironment(long tick);
     void consumeEnergyForTick();
     int getDamageNotifications();
+    void damageModule(int moduleIndex, int amount);
 }

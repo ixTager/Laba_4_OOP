@@ -4,6 +4,9 @@ import environment.Environment;
 import environment.EnvironmentAction;
 import environment.EnvironmentProxy;
 import external.ExternalObject;
+import log.ILogger;
+import log.LogEvent;
+import log.impl.logger.NullLogger;
 import module.ModuleState;
 import module.events.IObserver;
 import module.events.ModuleEvent;
@@ -20,14 +23,15 @@ import java.util.Set;
 public class CommandCenter implements IObserver {
     private final Station station;
     private EnvironmentProxy proxy;
+    private ILogger logger = new NullLogger();
 
     private int totalDamage = 0;
     private int damageEvents = 0;
     private int activations = 0;
     private int moduleEnergyConsumed = 0;
     private int stationEnergyConsumed = 0;
-    private final Set<Integer> destroyedModuleIds = new LinkedHashSet<>();
 
+    private final Set<Integer> destroyedModuleIds = new LinkedHashSet<>();
     private final List<Module> pendingRemoval = new ArrayList<>();
 
     public CommandCenter(Station station) {
@@ -55,7 +59,6 @@ public class CommandCenter implements IObserver {
 
         for (Module module : station) {
             if (!(module instanceof ResidentialModule)) continue;
-
             count++;
 
             if (module.getState() == ModuleState.ON)
@@ -105,18 +108,6 @@ public class CommandCenter implements IObserver {
         return destroyedModuleIds;
     }
 
-    void restoreStatistics(int totalDamage, int damageEvents, int activations, int moduleEnergyConsumed,
-            int stationEnergyConsumed, Set<Integer> destroyedIds) {
-        this.totalDamage = totalDamage;
-        this.damageEvents = damageEvents;
-        this.activations = activations;
-        this.moduleEnergyConsumed = moduleEnergyConsumed;
-        this.stationEnergyConsumed = stationEnergyConsumed;
-
-        this.destroyedModuleIds.clear();
-        this.destroyedModuleIds.addAll(destroyedIds);
-    }
-
     public Station getStation() {
         return station;
     }
@@ -132,11 +123,37 @@ public class CommandCenter implements IObserver {
         setEnvironmentProxy(new EnvironmentProxy(environment));
     }
 
+    public void setLogger(ILogger logger) {
+        if (logger == null)
+            throw new IllegalArgumentException("Logger cannot be null");
+
+        this.logger = logger;
+    }
+
     public void setEnvironmentProxy(EnvironmentProxy proxy) {
         if (proxy == null)
             throw new IllegalArgumentException("Proxy cannot be null");
 
         this.proxy = proxy;
+    }
+
+    public void reportAlert(String message) {
+        if (message == null || message.isBlank())
+            throw new IllegalArgumentException("Alert message cannot be empty or null");
+
+        logger.log(new LogEvent("ALERT", "STATION", message));
+    }
+
+    void restoreStatistics(int totalDamage, int damageEvents, int activations, int moduleEnergyConsumed,
+                           int stationEnergyConsumed, Set<Integer> destroyedIds) {
+        this.totalDamage = totalDamage;
+        this.damageEvents = damageEvents;
+        this.activations = activations;
+        this.moduleEnergyConsumed = moduleEnergyConsumed;
+        this.stationEnergyConsumed = stationEnergyConsumed;
+
+        this.destroyedModuleIds.clear();
+        this.destroyedModuleIds.addAll(destroyedIds);
     }
 
     public void add(Module module) {
@@ -174,7 +191,8 @@ public class CommandCenter implements IObserver {
 
         flushDestroyed();
 
-
+        logger.log(new LogEvent(
+                "INFO", "STATION", "Environment effects applied at tick " + tick));
     }
 
     public void consumeEnergyForTick() {
@@ -187,8 +205,7 @@ public class CommandCenter implements IObserver {
             if (effective == 0) continue;
 
             if (effective > station.getEnergyReserve()) {
-                System.out.println(
-                        "Not enough station energy for module " + module.getId() +
+                System.out.println("Not enough station energy for module " + module.getId() +
                         " (needs " + effective + ")");
                 continue;
             }
@@ -231,16 +248,17 @@ public class CommandCenter implements IObserver {
     public boolean conductResearch(Module module, int efficiencyBonus) {
         if (module == null)
             throw new IllegalArgumentException("Module cannot be null");
-
         if (efficiencyBonus <= 0)
             throw new IllegalArgumentException("Efficiency bonus must be positive");
-
         if (!(module instanceof ResearchModule))
             throw new IllegalArgumentException("Module is not a research module");
 
         if (!isActionAllowed(module, EnvironmentAction.RESEARCH)) return false;
 
         module.changeEfficiency(efficiencyBonus);
+
+        logger.log(new LogEvent("INFO", "STATION", "Research completed for module "
+                + module.getId() + ", efficiency increased by " + efficiencyBonus));
 
         System.out.println("Research completed for module " + module.getId()
                 + ", efficiency increased by " + efficiencyBonus);

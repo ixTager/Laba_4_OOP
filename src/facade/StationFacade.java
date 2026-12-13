@@ -3,23 +3,30 @@ package facade;
 import command.Command;
 import command.CommandReceiver;
 import handler.*;
+import log.ILogger;
 import log.LogEvent;
 import mediator.StationMediator;
 import module.Module;
 import proxy.LoggingProxy;
 
+import java.nio.file.Path;
+
 public class StationFacade implements CommandReceiver {
     private final StationMediator mediator;
     private final Handler chain;
-    private final LoggingProxy proxy;
+    private final ILogger logger_;
+    private final LoggingProxy loggingProxy;
 
-    public StationFacade(StationMediator mediator, LoggingProxy proxy) {
+    public StationFacade(StationMediator mediator, ILogger logger, LoggingProxy loggingProxy) {
         if (mediator == null)
             throw new IllegalArgumentException("Mediator cannot be null");
-        if (proxy == null)
-            throw new IllegalArgumentException("Proxy cannot be null");
+        if (logger == null)
+            throw new IllegalArgumentException("Logger cannot be null");
+        if (loggingProxy == null)
+            throw new IllegalArgumentException("LoggingProxy cannot be null");
 
-        this.proxy = proxy;
+        this.logger_ = logger;
+        this.loggingProxy = loggingProxy;
         this.mediator = mediator;
         this.chain = buildChain();
     }
@@ -30,10 +37,14 @@ public class StationFacade implements CommandReceiver {
         first.setNext(new DeactivateHandler(this))
                 .setNext(new MoveHandler(this))
                 .setNext(new RepairHandler(this))
+                .setNext(new DamageHandler(this))
                 .setNext(new EnergyHandler(this))
                 .setNext(new ResearchHandler(this))
                 .setNext(new BuildHandler(this))
                 .setNext(new StatusHandler(this))
+                .setNext(new ListModulesHandler(this))
+                .setNext(new SetLoggerHandler(this))
+                .setNext(new SetFormatHandler(this))
                 .setNext(new HelpHandler());
 
         return first;
@@ -43,10 +54,23 @@ public class StationFacade implements CommandReceiver {
         if (input == null || input.isBlank())
             throw new IllegalArgumentException("Empty command. Type 'help' for the list of commands");
 
-        proxy.log(new LogEvent("INFO", "StationFacade", "Received command: " + input));
+        logger_.log(new LogEvent("INFO", "USER",
+                "Received command: " + input));
 
-        Command command = chain.handle(input);
-        command.execute();
+        try {
+            Command command = chain.handle(input);
+            command.execute();
+
+            logger_.log(new LogEvent("INFO", "USER",
+                    "Command executed successfully: " + input));
+
+        }
+        catch (RuntimeException e) {
+            logger_.log(new LogEvent("ERROR", "USER",
+                    "Command failed: " + input + ". Reason: " + e.getMessage()));
+
+            throw e;
+        }
     }
 
     public void activateModule(int moduleId) {
@@ -67,6 +91,10 @@ public class StationFacade implements CommandReceiver {
 
     public boolean repairModule(int moduleId, int amount) {
         return mediator.repairModule(moduleId, amount);
+    }
+
+    public void damageModule(int moduleIndex, int amount) {
+        mediator.damageModule(moduleIndex, amount);
     }
 
     public boolean distributeEnergy(int moduleId, int amount) {
@@ -95,5 +123,26 @@ public class StationFacade implements CommandReceiver {
 
     public void consumeEnergyForTick() {
         mediator.consumeEnergyForTick();
+    }
+
+    public void setLogger(String type, String filePath) {
+        if (type == null || type.isBlank())
+            throw new IllegalArgumentException("Logger type cannot be empty");
+
+        switch (type.trim().toLowerCase()) {
+            case "console" -> loggingProxy.setLoggerFromString("console");
+            case "null" -> loggingProxy.setLoggerFromString("null");
+            case "file" -> {
+                if (filePath == null || filePath.isBlank())
+                    throw new IllegalArgumentException("File path cannot be empty");
+
+                loggingProxy.setLogger(new log.impl.logger.FileLogger(Path.of(filePath)));
+            }
+            default -> throw new IllegalArgumentException("Unknown logger type: " + type);
+        }
+    }
+
+    public void setFormat(String format) {
+        loggingProxy.setFormatterFromString(format);
     }
 }

@@ -15,8 +15,7 @@ public class JsonFormatter implements ILogFormatter {
                         ? null : event.getTimestamp().toString()),
                 toJson(event.getLevel()),
                 toJson(event.getSource()),
-                toJson(event.getMessage())
-        );
+                toJson(event.getMessage()));
     }
 
     private String toJson(String value) {

@@ -21,11 +21,8 @@ public class CommandCenterParser {
             int stationEnergyConsumed = Integer.parseInt(fields[10].split("=")[1]);
 
             int idsStart = content.indexOf("destroyedModuleIds=[") + "destroyedModuleIds=[".length();
-
             int idsEnd = content.lastIndexOf(']');
-
             String idsText = content.substring(idsStart, idsEnd);
-
             Set<Integer> destroyedIds = new LinkedHashSet<>();
 
             if (!idsText.isBlank()) {
@@ -34,16 +31,7 @@ public class CommandCenterParser {
             }
 
             CommandCenter center = new CommandCenter(station);
-
-            center.restoreStatistics(
-                    totalDamage,
-                    damageEvents,
-                    activations,
-                    moduleEnergyConsumed,
-                    stationEnergyConsumed,
-                    destroyedIds
-            );
-
+            center.restoreStatistics(totalDamage, damageEvents, activations, moduleEnergyConsumed, stationEnergyConsumed, destroyedIds);
             return center;
 
         }

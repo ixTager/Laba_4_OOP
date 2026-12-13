@@ -1,4 +1,3 @@
-
 package mediator;
 
 import command.CommandCenter;
@@ -46,14 +45,17 @@ public class DefaultStationMediator implements StationMediator {
         this.commandCenter = commandCenter;
         this.moduleFactory = moduleFactory;
         this.logger = logger;
+        this.commandCenter.setLogger(logger);
+        this.station.setLogger(logger);
 
         for (Module module : station) {
+            module.setLogger(logger);
             module.subscribe(this);
         }
     }
 
     private void log(String level, String message) {
-        logger.log(new LogEvent(level, "DefaultStationMediator", message));
+        logger.log(new LogEvent(level, "MEDIATOR", message));
     }
 
     private String printModuleStat(Module module, int index) {
@@ -75,6 +77,9 @@ public class DefaultStationMediator implements StationMediator {
         if (module == null) return;
 
         damageNotifications++;
+
+        commandCenter.reportAlert("Module damaged: " + module.getName() + " (ID: " + module.getId()
+                        + "), damage: " + event.getAmount());
 
         log("WARNING", "Module damaged: " + module.getName()
                 + " (ID: " + module.getId()
@@ -98,8 +103,11 @@ public class DefaultStationMediator implements StationMediator {
 
         Module module = station.findById(event.getModuleId());
 
-        log("ERROR", "Module destroyed: ID " + event.getModuleId()
-                + (module != null ? ", name: " + module.getName() : ""));
+        String message = "Module destroyed: ID " + event.getModuleId()
+                + (module != null ? ", name: " + module.getName() : "");
+
+        commandCenter.reportAlert(message);
+        log("ERROR", message);
 
         if (module != null)
             module.unsubscribe(this);
@@ -326,6 +334,7 @@ public class DefaultStationMediator implements StationMediator {
         }
 
         module.setName(name);
+        module.setLogger(logger);
         commandCenter.add(module);
         module.subscribe(this);
 
@@ -387,6 +396,18 @@ public class DefaultStationMediator implements StationMediator {
     @Override
     public int getDamageNotifications() {
         return damageNotifications;
+    }
+
+    @Override
+    public void damageModule(int moduleIndex, int amount) {
+        if (amount <= 0)
+            throw new IllegalArgumentException("Damage amount must be positive");
+
+        Module module = findModule(moduleIndex);
+        module.takeDamage(amount);
+
+        log("WARNING", "Module damaged: index=" + moduleIndex
+                + ", amount=" + amount);
     }
 
     @Override

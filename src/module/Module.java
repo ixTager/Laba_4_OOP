@@ -1,5 +1,8 @@
 package module;
 
+import log.ILogger;
+import log.LogEvent;
+import log.impl.logger.NullLogger;
 import module.events.IObservable;
 import module.events.IObserver;
 import module.events.ModuleEvent;
@@ -20,7 +23,9 @@ public abstract class Module implements IObservable {
     private Durability durability;
     private EnergyConsumption energyConsumption;
     private Capacity capacity;
+
     private final List<IObserver> IObservers = new ArrayList<>();
+    private ILogger logger = new NullLogger();
 
     private static int nextId = 0;
     private final static int MAX_EFFICIENCY = 100;
@@ -113,6 +118,17 @@ public abstract class Module implements IObservable {
         return energyReserve;
     }
 
+    public void setLogger(ILogger logger) {
+        if (logger == null)
+            throw new IllegalArgumentException("Logger cannot be null");
+
+        this.logger = logger;
+    }
+
+    private void log(String level, String message) {
+        logger.log(new LogEvent(level, "MODULE:" + getType(), message));
+    }
+
     public void addEnergy(int amount) {
         if (amount < 0)
             throw new IllegalArgumentException("Amount cannot be negative");
@@ -121,6 +137,7 @@ public abstract class Module implements IObservable {
             throw new IllegalArgumentException("Module energy capacity exceeded");
 
         energyReserve += amount;
+        log("INFO", "Energy received: " + amount + ", current reserve: " + energyReserve);
         emitEvent(ModuleEventType.ENERGY_RECEIVED, amount);
     }
 
@@ -132,6 +149,7 @@ public abstract class Module implements IObservable {
             throw new IllegalArgumentException("Not enough module energy");
 
         energyReserve -= amount;
+        log("INFO", "Energy consumed: " + amount + ", current reserve: " + energyReserve);
         emitEvent(ModuleEventType.ENERGY_CONSUMED, amount);
     }
 
@@ -142,6 +160,7 @@ public abstract class Module implements IObservable {
     public void activate() {
         if (this.state != ModuleState.ON) {
             this.state = ModuleState.ON;
+            log("INFO", "Module activated: " + getName());
             emitEvent(ModuleEventType.ACTIVATED, 0);
         }
     }
@@ -149,6 +168,7 @@ public abstract class Module implements IObservable {
     public void deactivate() {
         if (this.state != ModuleState.OFF) {
             this.state = ModuleState.OFF;
+            log("INFO", "Module deactivated: " + getName());
         }
     }
 

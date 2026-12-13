@@ -1,14 +1,11 @@
-import command.Command;
 import command.CommandCenter;
 import environment.Environment;
 import environment.EnvironmentAction;
 import facade.StationFacade;
-import handler.*;
 import log.impl.logger.ConsoleLogger;
 import mediator.DefaultStationMediator;
 import mediator.StationMediator;
 import module.Module;
-import module.fabric.AdvancedModuleFactory;
 import module.fabric.ModuleFactory;
 import module.fabric.StandardModuleFactory;
 import proxy.LoggingProxy;
@@ -55,34 +52,7 @@ public class Test {
 
         StationMediator mediator = new DefaultStationMediator(station, commandCenter, factory, loggingProxy);
 
-        return new StationFacade(mediator, loggingProxy);
-    }
-
-    private Handler createHandlerChain(StationFacade facade) {
-        Handler activate = new ActivateHandler(facade);
-
-        activate.setNext(new DeactivateHandler(facade))
-                .setNext(new MoveHandler(facade))
-                .setNext(new RepairHandler(facade))
-                .setNext(new EnergyHandler(facade))
-                .setNext(new ResearchHandler(facade))
-                .setNext(new BuildHandler(facade))
-                .setNext(new StatusHandler(facade))
-                .setNext(new HelpHandler());
-
-        return activate;
-    }
-
-    private void executeCommand(Handler handler, String input) {
-        System.out.println("\n> " + input);
-
-        try {
-            Command command = handler.handle(input);
-            command.execute();
-        }
-        catch (Exception exception) {
-            System.out.println("Ошибка: " + exception.getMessage());
-        }
+        return new StationFacade(mediator, loggingProxy, loggingProxy);
     }
 
     private Module stationModule(Station station, int index) {
@@ -99,220 +69,109 @@ public class Test {
         throw new IllegalArgumentException("Invalid module index: " + index);
     }
 
-    // Сценарий 1. Создание и активация модулей
-    public void firstScript() {
-        System.out.println("\n===== Сценарий 1 =====");
-
-        Station station = new Station(STATION_CAPACITY);
-        CommandCenter commandCenter = new CommandCenter(station);
-
-        StationFacade facade = createFacade(
-                station,
-                commandCenter,
-                new StandardModuleFactory()
-        );
-
-        Handler handler = createHandlerChain(facade);
-
-        executeCommand(handler, "build solar Солнечная_панель");
-        executeCommand(handler, "build crew Жилой_отсек_А");
-
-        executeCommand(handler, "activate 0");
-        executeCommand(handler, "activate 1");
-
-        executeCommand(handler, "status");
-
-        System.out.println("\nПроверка активации:");
-
-        if (commandCenter.getActivations() == 2)
-            System.out.println("Обе команды активации выполнены успешно.");
-        else
-            System.out.println("Ошибка при активации модулей.");
-
-    }
-
-    // Сценарий 2. Повреждение, ремонт и распределение энергии.
-    public void repairAndEnergyTest() {
-        System.out.println("\n===== Сценарий 2 =====");
+    // Сценарий 1. Консольное логирование в текстовом формате.
+    public void consoleLogInTextFormat() {
+        System.out.println("\n===== Сценарий 1: Console Logger =====");
 
         Station station = new Station(STATION_CAPACITY);
         CommandCenter commandCenter = new CommandCenter(station);
 
         StationFacade facade = createFacade(station, commandCenter, new StandardModuleFactory());
 
-        Handler handler = createHandlerChain(facade);
+        facade.processInput("set_logger console");
+        facade.processInput("set_format text");
+        facade.processInput("build solar SolarPanel");
+        facade.processInput("activate 0");
 
-        executeCommand(handler, "build solar Солнечная_панель");
-
-        Module target = stationModule(station, 0);
-
-        int durabilityBeforeDamage = target.getDurability().getValue();
-
-        target.takeDamage(5);
-
-        int durabilityAfterDamage = target.getDurability().getValue();
-
-        System.out.println("Прочность до повреждения: " + durabilityBeforeDamage);
-        System.out.println("Прочность после повреждения: " + durabilityAfterDamage);
-
-        executeCommand(handler, "repair 0");
-
-        int durabilityAfterRepair = target.getDurability().getValue();
-
-        System.out.println("Прочность после ремонта: " + durabilityAfterRepair);
-
-        if (durabilityAfterRepair > durabilityAfterDamage) {
-            System.out.println("Ремонт выполнен успешно.");
+        if (station.getStationSize() == 1
+                && stationModule(station, 0).getState() == module.ModuleState.ON) {
+            System.out.println("Сценарий выполнен успешно.");
         }
         else {
-            System.out.println("Ремонт не выполнен.");
+            System.out.println("Ошибка выполнения сценария.");
         }
-
-        int capacity = target.getCapacity().getValue();
-
-        station.addEnergy(capacity);
-
-        int energyBefore = target.getEnergyReserve();
-
-        executeCommand(handler, "energy 0 25");
-
-        int energyAfter = target.getEnergyReserve();
-
-        System.out.println("Энергия до распределения: " + energyBefore);
-        System.out.println("Энергия после распределения: " + energyAfter);
-        System.out.println("Резерв станции: " + station.getEnergyReserve());
-
-        if (energyAfter > energyBefore)
-            System.out.println("Распределение энергии выполнено успешно.");
-        else
-            System.out.println("Энергия не была распределена.");
-
-        executeCommand(handler, "status");
     }
 
-    // Сценарий 3. Перемещение модуля и запуск исследования.
-    public void secondScript() {
-        System.out.println("\n===== Сценарий 3 =====");
-
-        Station station = new Station(STATION_CAPACITY);
-        CommandCenter commandCenter = new CommandCenter(station);
-
-        StationFacade facade = createFacade(
-                station,
-                commandCenter,
-                new StandardModuleFactory()
-        );
-
-        Handler handler = createHandlerChain(facade);
-
-        executeCommand(handler, "build solar Солнечная_панель");
-        executeCommand(handler, "build crew Жилой_отсек");
-        executeCommand(handler, "build biology Биолаборатория");
-
-        executeCommand(handler, "move 2 0");
-
-        executeCommand(handler, "status");
-
-        Module laboratory = stationModule(station, 0);
-
-        int efficiencyBefore = laboratory.getEfficiency();
-
-        executeCommand(handler, "research 0");
-
-        int efficiencyAfter = laboratory.getEfficiency();
-
-        System.out.println("Эффективность до исследования: " + efficiencyBefore);
-        System.out.println("Эффективность после исследования: " + efficiencyAfter);
-
-        if (efficiencyAfter > efficiencyBefore)
-            System.out.println("Исследование успешно завершено.");
-        else
-            System.out.println("Исследование не изменило эффективность.");
-
-        executeCommand(handler, "status");
-    }
-
-    // Сценарий 4. Взаимодействие через Mediator.
-    public void mediatorTest() {
-        System.out.println("\n===== Сценарий 4 =====");
-
-        Station station = new Station(STATION_CAPACITY);
-        CommandCenter commandCenter = new CommandCenter(station);
-
-        StationFacade facade = createFacade(station, commandCenter, new AdvancedModuleFactory());
-
-        Handler handler = createHandlerChain(facade);
-
-        executeCommand(handler, "build solar Реактор");
-        executeCommand(handler, "build biology Физическая_лаборатория");
-
-        Module reactor = stationModule(station, 0);
-        Module laboratory = stationModule(station, 1);
-
-        int energyToAdd = Math.min(10, reactor.getCapacity().getValue());
-
-        if (energyToAdd > 0)
-            reactor.addEnergy(energyToAdd);
-
-        int freeCapacity = laboratory.getCapacity().getValue() - laboratory.getEnergyReserve();
-
-        int transferAmount = Math.min(5, Math.min(reactor.getEnergyReserve(), freeCapacity));
-
-        if (transferAmount > 0) {
-            int energyBefore = laboratory.getEnergyReserve();
-
-            facade.transferEnergy(0, 1, transferAmount);
-
-            int energyAfter = laboratory.getEnergyReserve();
-
-            if (energyAfter > energyBefore)
-                System.out.println("Лаборатория получила энергию от реактора.");
-            else
-                System.out.println("Передача энергии не состоялась.");
-
-        }
-        else
-            System.out.println("Недостаточно энергии или свободной вместимости.");
-
-        int damageEventsBefore = commandCenter.getDamageEvents();
-
-        laboratory.takeDamage(1);
-
-        int damageEventsAfter = commandCenter.getDamageEvents();
-
-        if (damageEventsAfter > damageEventsBefore)
-            System.out.println("Командный центр получил уведомление о повреждении.");
-        else
-            System.out.println("Событие повреждения не зарегистрировано.");
-
-        executeCommand(handler, "status");
-        commandCenter.printStats();
-    }
-
-    // Сценарий 5. Проверка обработки ошибочных команд.
-    public void handlerErrorTest() {
-        System.out.println("\n===== Сценарий 5 =====");
+    // Сценарий 2. Файловое логирование в формате JSON.
+    public void fileLoggingInJSON() {
+        System.out.println("\n===== Сценарий 2: File Logger =====");
 
         Station station = new Station(STATION_CAPACITY);
         CommandCenter commandCenter = new CommandCenter(station);
 
         StationFacade facade = createFacade(station, commandCenter, new StandardModuleFactory());
 
-        Handler handler = createHandlerChain(facade);
+        facade.processInput("set_logger file logs.json");
+        facade.processInput("set_format json");
+        facade.processInput("build biology BioLab");
+        facade.processInput("research 0");
 
-        executeCommand(handler, "activate abc");
-        executeCommand(handler, "energy 0 150");
-        executeCommand(handler, "unknown");
-        executeCommand(handler, "move 0");
+        if (station.getStationSize() == 1) {
+            System.out.println("Сценарий выполнен. Проверь файл logs.json.");
+        }
+        else {
+            System.out.println("Ошибка выполнения сценария.");
+        }
+    }
+
+    // Сценарий 3. Авария и временное отключение логирования.
+    public void suspensionOfLogging() {
+        System.out.println("\n===== Сценарий 3: авария и отключение логирования =====");
+
+        Station station = new Station(STATION_CAPACITY);
+        CommandCenter commandCenter = new CommandCenter(station);
+
+        StationFacade facade = createFacade(station, commandCenter, new StandardModuleFactory());
+
+        facade.processInput("build solar SolarPanel");
+        facade.processInput("build biology BioLab");
+
+        facade.processInput("damage 1");
+        facade.processInput("set_logger null");
+        facade.processInput("repair 1");
+        facade.processInput("set_logger console");
+        facade.processInput("status");
+
+        if (station.getStationSize() == 2
+                && stationModule(station, 1).getDurability().getValue() > 0) {
+            System.out.println("Сценарий выполнен успешно.");
+        }
+        else {
+            System.out.println("Ошибка выполнения сценария.");
+        }
+    }
+
+    // Сценарий 4. Переключение форматов логирования на лету.
+    public void switchingLoggingFormats() {
+        System.out.println("\n===== Сценарий 4: переключение форматов =====");
+
+        Station station = new Station(STATION_CAPACITY);
+        CommandCenter commandCenter = new CommandCenter(station);
+
+        StationFacade facade = createFacade(station, commandCenter, new StandardModuleFactory());
+
+        facade.processInput("build solar SolarPanel");
+
+        facade.processInput("set_format csv");
+        facade.processInput("list_modules");
+
+        facade.processInput("set_format text");
+        facade.processInput("list_modules");
+
+        if (station.getStationSize() == 1) {
+            System.out.println("Сценарий выполнен успешно.");
+        }
+        else {
+            System.out.println("Ошибка выполнения сценария.");
+        }
     }
 
     public static void main(String[] args) {
         Test test = new Test();
 
-        test.firstScript();
-        test.repairAndEnergyTest();
-        test.secondScript();
-        test.mediatorTest();
-        test.handlerErrorTest();
+        test.consoleLogInTextFormat();
+        test.fileLoggingInJSON();
+        test.suspensionOfLogging();
+        test.switchingLoggingFormats();
     }
 }

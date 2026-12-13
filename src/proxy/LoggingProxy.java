@@ -3,14 +3,13 @@ package proxy;
 import log.ILogFormatter;
 import log.ILogger;
 import log.LogEvent;
-import log.Logger;
 import log.impl.formatter.FormatterFactory;
 import log.impl.formatter.TextFormatter;
 import log.impl.logger.ConsoleLogger;
 import log.impl.logger.FileLogger;
 import log.impl.logger.NullLogger;
 
-public class LoggingProxy extends Logger {
+public class LoggingProxy implements ILogger {
     private ILogger currentLogger_;
     private ILogFormatter formatter_;
 
@@ -72,7 +71,6 @@ public class LoggingProxy extends Logger {
         }
     }
 
-    @Override
     protected void write(String message) {
         currentLogger_.logFormatted(message);
     }
