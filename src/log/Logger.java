@@ -35,7 +35,5 @@ public class Logger implements ILogger {
         this.formatter = logFormatter;
     }
 
-    protected void write(String message) {
-        //Todo
-    }
+    protected void write(String message) {}
 }

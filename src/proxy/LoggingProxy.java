@@ -21,13 +21,21 @@ public class LoggingProxy implements ILogger {
         this.formatter_ = new TextFormatter();
     }
 
+    private void write(String message) {
+        try {
+            currentLogger_.logFormatted(message);
+        }
+        catch (RuntimeException e) {
+            System.err.println("Logging failed: " + e.getMessage());
+        }
+    }
+
     @Override
     public void log(LogEvent event) {
         if (event == null)
             throw new IllegalArgumentException("Event cannot be null");
 
-        String message = formatter_.format(event);
-        currentLogger_.logFormatted(message);
+        write(formatter_.format(event));
     }
 
     @Override
@@ -35,7 +43,7 @@ public class LoggingProxy implements ILogger {
         if (message == null)
             throw new IllegalArgumentException("Message cannot be null");
 
-        currentLogger_.logFormatted(message);
+        write(message);
     }
 
     @Override
@@ -65,13 +73,8 @@ public class LoggingProxy implements ILogger {
             case "console" -> setLogger(new ConsoleLogger());
             case "file" -> setLogger(new FileLogger());
             case "null" -> setLogger(new NullLogger());
-            default -> throw new IllegalArgumentException(
-                    "Unknown logger type: " + type
-            );
+            default ->
+                    throw new IllegalArgumentException("Unknown logger type: " + type);
         }
-    }
-
-    protected void write(String message) {
-        currentLogger_.logFormatted(message);
     }
 }

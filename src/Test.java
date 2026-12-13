@@ -36,9 +36,7 @@ public class Test {
         };
     }
 
-    private StationFacade createFacade(Station station,
-            CommandCenter commandCenter,
-            ModuleFactory factory) {
+    private StationFacade createFacade(Station station, CommandCenter commandCenter, ModuleFactory factory) {
         if (station == null)
             throw new IllegalArgumentException("Station cannot be null");
         if (commandCenter == null)
@@ -49,7 +47,6 @@ public class Test {
         commandCenter.setEnvironment(createTestEnvironment());
 
         LoggingProxy loggingProxy = new LoggingProxy(new ConsoleLogger());
-
         StationMediator mediator = new DefaultStationMediator(station, commandCenter, factory, loggingProxy);
 
         return new StationFacade(mediator, loggingProxy, loggingProxy);
@@ -71,7 +68,7 @@ public class Test {
 
     // Сценарий 1. Консольное логирование в текстовом формате.
     public void consoleLogInTextFormat() {
-        System.out.println("\n===== Сценарий 1: Console Logger =====");
+        System.out.println("\n Сценарий 1: Console Logger ");
 
         Station station = new Station(STATION_CAPACITY);
         CommandCenter commandCenter = new CommandCenter(station);
@@ -83,18 +80,15 @@ public class Test {
         facade.processInput("build solar SolarPanel");
         facade.processInput("activate 0");
 
-        if (station.getStationSize() == 1
-                && stationModule(station, 0).getState() == module.ModuleState.ON) {
+        if (station.getStationSize() == 1 && stationModule(station, 0).getState() == module.ModuleState.ON)
             System.out.println("Сценарий выполнен успешно.");
-        }
-        else {
+        else
             System.out.println("Ошибка выполнения сценария.");
-        }
     }
 
     // Сценарий 2. Файловое логирование в формате JSON.
     public void fileLoggingInJSON() {
-        System.out.println("\n===== Сценарий 2: File Logger =====");
+        System.out.println("\n Сценарий 2: File Logger ");
 
         Station station = new Station(STATION_CAPACITY);
         CommandCenter commandCenter = new CommandCenter(station);
@@ -106,17 +100,15 @@ public class Test {
         facade.processInput("build biology BioLab");
         facade.processInput("research 0");
 
-        if (station.getStationSize() == 1) {
-            System.out.println("Сценарий выполнен. Проверь файл logs.json.");
-        }
-        else {
+        if (station.getStationSize() == 1)
+            System.out.println("Сценарий выполнен успешно");
+        else
             System.out.println("Ошибка выполнения сценария.");
-        }
     }
 
     // Сценарий 3. Авария и временное отключение логирования.
     public void suspensionOfLogging() {
-        System.out.println("\n===== Сценарий 3: авария и отключение логирования =====");
+        System.out.println("\n Сценарий 3: авария и отключение логирования ");
 
         Station station = new Station(STATION_CAPACITY);
         CommandCenter commandCenter = new CommandCenter(station);
@@ -132,18 +124,15 @@ public class Test {
         facade.processInput("set_logger console");
         facade.processInput("status");
 
-        if (station.getStationSize() == 2
-                && stationModule(station, 1).getDurability().getValue() > 0) {
+        if (station.getStationSize() == 2 && stationModule(station, 1).getDurability().getValue() > 0)
             System.out.println("Сценарий выполнен успешно.");
-        }
-        else {
+        else
             System.out.println("Ошибка выполнения сценария.");
-        }
     }
 
     // Сценарий 4. Переключение форматов логирования на лету.
     public void switchingLoggingFormats() {
-        System.out.println("\n===== Сценарий 4: переключение форматов =====");
+        System.out.println("\n Сценарий 4: переключение форматов ");
 
         Station station = new Station(STATION_CAPACITY);
         CommandCenter commandCenter = new CommandCenter(station);
@@ -158,12 +147,10 @@ public class Test {
         facade.processInput("set_format text");
         facade.processInput("list_modules");
 
-        if (station.getStationSize() == 1) {
+        if (station.getStationSize() == 1)
             System.out.println("Сценарий выполнен успешно.");
-        }
-        else {
+        else
             System.out.println("Ошибка выполнения сценария.");
-        }
     }
 
     public static void main(String[] args) {

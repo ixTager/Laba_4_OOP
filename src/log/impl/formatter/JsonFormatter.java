@@ -4,15 +4,15 @@ import log.ILogFormatter;
 import log.LogEvent;
 
 public class JsonFormatter implements ILogFormatter {
+
     @Override
     public String format(LogEvent event) {
         if (event == null)
             throw new IllegalArgumentException("Event cannot be null");
 
-        return String.format(
-                "{\"timestamp\":%s,\"level\":%s,\"source\":%s,\"message\":%s}",
-                toJson(event.getTimestamp() == null
-                        ? null : event.getTimestamp().toString()),
+        String strPattern = "{\"timestamp\":%s,\"level\":%s,\"source\":%s,\"message\":%s}";
+        return String.format(strPattern,
+                toJson(event.getTimestamp() == null ? null : event.getTimestamp().toString()),
                 toJson(event.getLevel()),
                 toJson(event.getSource()),
                 toJson(event.getMessage()));
@@ -34,11 +34,10 @@ public class JsonFormatter implements ILogFormatter {
                 case '\r' -> result.append("\\r");
                 case '\t' -> result.append("\\t");
                 default -> {
-                    if (c < 0x20) {
+                    if (c < 0x20)
                         result.append(String.format("\\u%04x", (int) c));
-                    } else {
+                    else
                         result.append(c);
-                    }
                 }
             }
         }

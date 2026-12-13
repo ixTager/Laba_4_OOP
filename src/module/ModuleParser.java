@@ -43,7 +43,8 @@ public class ModuleParser {
 
             return module;
 
-        } catch (RuntimeException e) {
+        }
+        catch (RuntimeException e) {
             throw new IllegalArgumentException("Cannot parse module: " + data, e);
         }
     }

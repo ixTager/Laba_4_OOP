@@ -44,8 +44,7 @@ public abstract class Module implements IObservable {
         this.capacity = new Capacity();
     }
 
-    public Module(
-            int efficiency, String name, ModuleState state, Durability durability,
+    public Module(int efficiency, String name, ModuleState state, Durability durability,
             EnergyConsumption energyConsumption, Capacity capacity) {
         if (!checkValidEfficiency(efficiency)) throw new IllegalArgumentException("Invalid efficiency");
 
@@ -68,22 +67,6 @@ public abstract class Module implements IObservable {
         this.durability = new Durability(module.durability.getValue());
         this.energyConsumption = new EnergyConsumption(module.energyConsumption.getValue());
         this.capacity = new Capacity(module.capacity.getValue());
-    }
-
-    void restoreId(int id) {
-        if (id <= 0)
-            throw new IllegalArgumentException("Module ID must be positive");
-
-        this.id = id;
-        nextId = Math.max(nextId, id);
-    }
-
-    void restoreDurability(int value, int maxDurability) {
-        this.durability = new Durability(value, maxDurability);
-    }
-
-    public boolean checkValidEfficiency(int efficiency) {
-        return efficiency >= 0 && efficiency <= MAX_EFFICIENCY;
     }
 
     public int getId() {
@@ -129,10 +112,25 @@ public abstract class Module implements IObservable {
         logger.log(new LogEvent(level, "MODULE:" + getType(), message));
     }
 
+    void restoreId(int id) {
+        if (id <= 0)
+            throw new IllegalArgumentException("Module ID must be positive");
+
+        this.id = id;
+        nextId = Math.max(nextId, id);
+    }
+
+    void restoreDurability(int value, int maxDurability) {
+        this.durability = new Durability(value, maxDurability);
+    }
+
+    public boolean checkValidEfficiency(int efficiency) {
+        return efficiency >= 0 && efficiency <= MAX_EFFICIENCY;
+    }
+
     public void addEnergy(int amount) {
         if (amount < 0)
             throw new IllegalArgumentException("Amount cannot be negative");
-
         if ((energyReserve + amount) > capacity.getValue())
             throw new IllegalArgumentException("Module energy capacity exceeded");
 
@@ -144,7 +142,6 @@ public abstract class Module implements IObservable {
     public void consumeEnergy(int amount) {
         if (amount < 0)
             throw new IllegalArgumentException("Amount cannot be negative");
-
         if (amount > energyReserve)
             throw new IllegalArgumentException("Not enough module energy");
 
@@ -180,22 +177,17 @@ public abstract class Module implements IObservable {
     }
 
     public void takeDamage(int amount) {
-        if (amount < 0) {
+        if (amount < 0)
             throw new IllegalArgumentException("Damage cannot be negative");
-        }
-
-        if (amount == 0 || durability.getValue() == 0) {
+        if (amount == 0 || durability.getValue() == 0)
             return;
-        }
 
         int actualDamage = Math.min(amount, durability.getValue());
-
         durability.decrease(actualDamage);
         emitEvent(ModuleEventType.DAMAGED, actualDamage);
 
-        if (durability.getValue() == 0) {
+        if (durability.getValue() == 0)
             emitEvent(ModuleEventType.DESTROYED, actualDamage);
-        }
     }
 
     public void changeEfficiency(int delta) {

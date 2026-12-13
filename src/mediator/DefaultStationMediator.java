@@ -25,11 +25,8 @@ public class DefaultStationMediator implements StationMediator {
         this(station, commandCenter, moduleFactory, new NullLogger());
     }
 
-    public DefaultStationMediator(
-            Station station,
-            CommandCenter commandCenter,
-            ModuleFactory moduleFactory,
-            ILogger logger) {
+    public DefaultStationMediator(Station station, CommandCenter commandCenter,
+                              ModuleFactory moduleFactory, ILogger logger) {
         if (station == null)
             throw new IllegalArgumentException("Station cannot be null");
         if (commandCenter == null)
@@ -87,7 +84,8 @@ public class DefaultStationMediator implements StationMediator {
                 + ", durability: " + module.getDurability().getValue()
                 + "/" + module.getDurability().getMaxDurability());
 
-        if (module instanceof EnergyModule || module.getDurability().getValue() == 0) return;
+        if (module instanceof EnergyModule || module.getDurability().getValue() == 0)
+            return;
 
         int capacity = module.getCapacity().getValue();
         int free = capacity - module.getEnergyReserve();

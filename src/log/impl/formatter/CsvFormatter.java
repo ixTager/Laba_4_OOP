@@ -4,7 +4,7 @@ import log.ILogFormatter;
 import log.LogEvent;
 
 public class CsvFormatter implements ILogFormatter {
-    private String sanitize(String value) {
+    private String replaceToSpace(String value) {
         if (value == null)
             return "";
 
@@ -20,10 +20,9 @@ public class CsvFormatter implements ILogFormatter {
             throw new IllegalArgumentException("Event cannot be null");
 
         return String.format("%s;%s;%s;%s",
-                sanitize(event.getTimestamp() == null
-                        ? null : event.getTimestamp().toString()),
-                sanitize(event.getLevel()),
-                sanitize(event.getSource()),
-                sanitize(event.getMessage()));
+                replaceToSpace(event.getTimestamp() == null ? null : event.getTimestamp().toString()),
+                replaceToSpace(event.getLevel()),
+                replaceToSpace(event.getSource()),
+                replaceToSpace(event.getMessage()));
     }
 }

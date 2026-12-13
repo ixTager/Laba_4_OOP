@@ -174,7 +174,6 @@ public class CommandCenter implements IObserver {
 
     public boolean isActionAllowed(Module module, EnvironmentAction action) {
         if (module == null || action == null) return false;
-
         if (proxy == null)
             throw new IllegalStateException("Environment proxy is not set");
 

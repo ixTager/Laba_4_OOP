@@ -9,10 +9,7 @@ public class TextFormatter implements ILogFormatter {
         if (event == null)
             throw new IllegalArgumentException("Event cannot be null");
 
-        return String.format("[%s] [%s] [%s] %s",
-                event.getTimestamp(),
-                event.getLevel(),
-                event.getSource(),
-                event.getMessage());
+        return String.format("[%s] [%s] [%s] %s", event.getTimestamp(), event.getLevel(),
+                event.getSource(), event.getMessage());
     }
 }

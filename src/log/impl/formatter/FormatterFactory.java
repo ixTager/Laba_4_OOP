@@ -11,9 +11,8 @@ public class FormatterFactory {
             case "text" -> new TextFormatter();
             case "json" -> new JsonFormatter();
             case "csv" -> new CsvFormatter();
-            default -> throw new IllegalArgumentException(
-                    "Unknown formatter type: " + type
-            );
+            default ->
+                    throw new IllegalArgumentException("Unknown formatter type: " + type);
         };
     }
 }

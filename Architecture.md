@@ -445,9 +445,9 @@ class FormatterFactory {
 
 ILogger <|.. Logger
 ILogger <|.. NullLogger
+ILogger <|.. LoggingProxy
 Logger <|-- ConsoleLogger
 Logger <|-- FileLogger
-Logger <|-- LoggingProxy
 
 ILogFormatter <|.. TextFormatter
 ILogFormatter <|.. JsonFormatter
