@@ -1,5 +1,11 @@
 package module;
 
+import module.fabric.AdvancedModuleFactory;
+import module.fabric.StandardModuleFactory;
+import module.types.energyRelated.EnergyModule;
+import module.types.research.ResearchModule;
+import module.types.residential.ResidentialModule;
+
 public class ModuleParser {
     public static Module parse(String data) {
         if (data == null || !data.startsWith("Module{") || !data.endsWith("}"))
@@ -50,16 +56,18 @@ public class ModuleParser {
     }
 
     private static Module getModule(String type, int id) {
+        StandardModuleFactory smf = new StandardModuleFactory();
+        AdvancedModuleFactory amf = new AdvancedModuleFactory();
         Module module = switch (type) {
-            case "EnergyModule" -> new module.types.energyRelated.EnergyModule();
-            case "ReactorModule" -> new module.types.energyRelated.impl.ReactorModule();
-            case "SolarModule" -> new module.types.energyRelated.impl.SolarModule();
-            case "ResearchModule" -> new module.types.research.ResearchModule();
-            case "BiologyLab" -> new module.types.research.impl.BiologyLab();
-            case "PhysicsLab" -> new module.types.research.impl.PhysicsLab();
-            case "ResidentialModule" -> new module.types.residential.ResidentialModule();
-            case "CrewCabin" -> new module.types.residential.impl.CrewCabin();
-            case "MedicalCabin" -> new module.types.residential.impl.MedicalCabin();
+            case "EnergyModule" -> new EnergyModule();
+            case "ReactorModule" -> amf.createEnergyModule();
+            case "SolarModule" -> smf.createEnergyModule();
+            case "ResearchModule" -> new ResearchModule();
+            case "BiologyLab" -> smf.createResearchModule("BiologyLab");
+            case "PhysicsLab" -> amf.createResearchModule("PhysicsLab");
+            case "ResidentialModule" -> new ResidentialModule();
+            case "CrewCabin" -> smf.createResidentialModule();
+            case "MedicalCabin" -> amf.createResidentialModule();
             default -> throw new IllegalArgumentException("Unknown module type: " + type);
         };
 
